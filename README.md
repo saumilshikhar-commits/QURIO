@@ -311,7 +311,7 @@ QURIO incorporates several security measures:
 
 ## Author
 
-**Saumil Shikhar**
+**Saumil Sikhar**
 
 GitHub: [@saumilshikhar-commits](https://github.com/saumilshikhar-commits)
 
