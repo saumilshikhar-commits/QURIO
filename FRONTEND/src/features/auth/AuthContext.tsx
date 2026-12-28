@@ -27,30 +27,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Restore the user when the app is reopened in the same tab session.
   useEffect(() => {
     const restoreSession = async () => {
       try {
-        const accessToken = tokenStorage.getAccessToken();
-        const refreshToken = tokenStorage.getRefreshToken();
+        let accessToken = tokenStorage.getAccessToken();
 
-        if (!accessToken && !refreshToken) {
-          return;
-        }
+        // If no access token exists, try restoring the session
+        // using the HttpOnly refresh cookie.
+        if (!accessToken) {
+  const refreshResponse = await api.post("/auth/refresh", {});
 
-        // If access token is missing, try refreshing first.
-        if (!accessToken && refreshToken) {
-          const response = await api.post("/auth/refresh", {
-            refreshToken,
-          });
+  const newAccessToken: string =
+    refreshResponse.data.data.accessToken;
 
-          tokenStorage.setTokens(
-            response.data.data.accessToken,
-            response.data.data.refreshToken
-          );
-        }
+  if (!newAccessToken) {
+    throw new Error("Failed to restore authentication session");
+  }
+
+  accessToken = newAccessToken;
+
+  tokenStorage.setAccessToken(newAccessToken);
+}
 
         const response = await api.get("/auth/me");
+
         setUser(response.data.data.user);
       } catch (error) {
         tokenStorage.clearTokens();
@@ -66,17 +66,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (email: string, password: string) => {
     const data = await loginRequest({ email, password });
 
-    tokenStorage.setTokens(data.accessToken, data.refreshToken);
+    tokenStorage.setAccessToken(data.accessToken);
+
     setUser(data.user);
   };
 
   const logout = async () => {
-    const refreshToken = tokenStorage.getRefreshToken();
-
     try {
-      if (refreshToken) {
-        await api.post("/auth/logout", { refreshToken });
-      }
+      await api.post("/auth/logout", {});
     } finally {
       tokenStorage.clearTokens();
       setUser(null);
@@ -84,7 +81,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -94,7 +93,7 @@ export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
+    throw new Error("useAuth must be used within an AuthProvider");
   }
 
   return context;

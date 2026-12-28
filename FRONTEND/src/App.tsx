@@ -1,11 +1,17 @@
 
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import DashboardPage from "./pages/DashboardPage";
+
 import { useAuth } from "./features/auth/AuthContext";
+
+const UrlAnalyticsPage = lazy(
+  () => import("./features/analytics/UrlAnalyticsPage")
+);
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -13,7 +19,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ivory">
-        <p className="text-sm text-neutral-500">Loading your workspace...</p>
+        <p className="text-sm text-neutral-500">
+          Loading your workspace...
+        </p>
       </div>
     );
   }
@@ -63,6 +71,25 @@ function App() {
         element={
           <ProtectedRoute>
             <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/dashboard/analytics/:shortCode"
+        element={
+          <ProtectedRoute>
+            <Suspense
+              fallback={
+                <div className="flex min-h-screen items-center justify-center bg-ivory">
+                  <p className="text-sm text-neutral-500">
+                    Loading analytics...
+                  </p>
+                </div>
+              }
+            >
+              <UrlAnalyticsPage />
+            </Suspense>
           </ProtectedRoute>
         }
       />

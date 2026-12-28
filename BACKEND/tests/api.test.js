@@ -24,24 +24,24 @@ test("GET unknown route should return 404", async () => {
 });
 
 // Test 3: Block URL creation without authentication
-test("POST /api/create should reject unauthenticated requests", async () => {
+test("POST /api/urls/create should reject unauthenticated requests", async () => {
   const response = await request(app)
-    .post("/api/create")
+    .post("/api/urls/create")
     .send({ originalUrl: "https://example.com" });
 
   assert.equal(response.status, 401);
 });
 
 // Test 4: Block dashboard access without authentication
-test("GET /api/dashboard should reject unauthenticated requests", async () => {
-  const response = await request(app).get("/api/dashboard");
+test("GET /api/urls/dashboard should reject unauthenticated requests", async () => {
+  const response = await request(app).get("/api/urls/dashboard");
 
   assert.equal(response.status, 401);
 });
 
 // Test 5: Block user's URL list without authentication
-test("GET /api/my-urls should reject unauthenticated requests", async () => {
-  const response = await request(app).get("/api/my-urls");
+test("GET /api/urls/my-urls should reject unauthenticated requests", async () => {
+  const response = await request(app).get("/api/urls/my-urls");
 
   assert.equal(response.status, 401);
 });
@@ -102,7 +102,7 @@ test("POST /api/auth/login should reject missing password", async () => {
   assert.equal(response.status, 400);
 });
 
-
+// Test 11: Reject malformed JSON
 test("POST /api/auth/login should reject malformed JSON", async () => {
   const response = await request(app)
     .post("/api/auth/login")
@@ -114,7 +114,7 @@ test("POST /api/auth/login should reject malformed JSON", async () => {
   assert.equal(response.body.message, "Invalid JSON request body");
 });
 
-
+// Test 12: Reject oversized request bodies
 test("POST /api/auth/login should reject oversized request bodies", async () => {
   const largePayload = {
     email: "test@example.com",

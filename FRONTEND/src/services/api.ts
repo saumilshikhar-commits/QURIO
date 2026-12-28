@@ -2,29 +2,30 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import { tokenStorage } from "./tokenStorage";
 
-const API_URL = "http://localhost:5001/api";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5001/api";
 
 const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Shared refresh request prevents simultaneous requests
-// from trying to rotate the same refresh token.
 let refreshPromise: Promise<string> | null = null;
 
 const refreshAccessToken = async (): Promise<string> => {
   if (!refreshPromise) {
     refreshPromise = axios
-      .post(`${API_URL}/auth/refresh`, {
-        refreshToken: tokenStorage.getRefreshToken(),
-      })
+      .post(
+        `${API_URL}/auth/refresh`,
+        {},
+        { withCredentials: true }
+      )
       .then((response) => {
-        const { accessToken, refreshToken } = response.data.data;
+        const accessToken = response.data.data.accessToken;
 
-        tokenStorage.setTokens(accessToken, refreshToken);
+        tokenStorage.setAccessToken(accessToken);
 
         return accessToken as string;
       })
@@ -36,7 +37,6 @@ const refreshAccessToken = async (): Promise<string> => {
   return refreshPromise;
 };
 
-// Attach access token to outgoing requests.
 api.interceptors.request.use((config) => {
   const accessToken = tokenStorage.getAccessToken();
 
@@ -47,9 +47,9 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Automatically refresh expired access tokens.
 api.interceptors.response.use(
   (response) => response,
+
   async (error) => {
     const originalRequest = error.config as
       | (InternalAxiosRequestConfig & { _retry?: boolean })
@@ -73,21 +73,7 @@ api.interceptors.response.use(
     originalRequest._retry = true;
 
     try {
-      const refreshToken = tokenStorage.getRefreshToken();
-
-      if (!refreshToken) {
-        throw new Error("No refresh token available");
-      }
-
       const accessToken = await refreshAccessToken();
-
-      // Logout must use the newly rotated refresh token.
-      if (requestUrl.includes("/auth/logout")) {
-        originalRequest.data = {
-          ...originalRequest.data,
-          refreshToken: tokenStorage.getRefreshToken(),
-        };
-      }
 
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
 

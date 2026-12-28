@@ -4,7 +4,7 @@ import rateLimit from "express-rate-limit";
 // General API rate limiter
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100,
+  limit: process.env.NODE_ENV === "production" ? 300 : 1000,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
@@ -25,7 +25,7 @@ export const createUrlLimiter = rateLimit({
   },
 });
 
-
+// Login protection
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -37,8 +37,7 @@ export const loginLimiter = rateLimit({
   },
 });
 
-
-
+// Registration protection
 export const registerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
@@ -50,7 +49,7 @@ export const registerLimiter = rateLimit({
   },
 });
 
-
+// Refresh token protection
 export const refreshLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,

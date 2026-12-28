@@ -1,6 +1,9 @@
+
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
+import cookieParser from "cookie-parser";
+
 import urlRoutes from "./src/routes/urlRoutes.js";
 import { redirectToOriginalUrl } from "./src/controllers/urlController.js";
 import errorHandler from "./src/middleware/errorHandler.js";
@@ -9,22 +12,25 @@ import authRoutes from "./src/routes/authRoutes.js";
 
 const app = express();
 
-// CORS configuration
-const allowedOrigins = [
-  process.env.FRONTEND_URL || "http://localhost:5173",
-];
+const allowedOrigins = (
+  process.env.FRONTEND_URLS ||
+  "http://localhost:5173,http://10.97.4.186:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-app.use(cors({
-  origin: allowedOrigins,
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
-// Security headers
 app.use(helmet());
 
-// Limit incoming request body size
 app.use(express.json({ limit: "10kb" }));
 
 app.use(
@@ -34,17 +40,15 @@ app.use(
   })
 );
 
-// Reject unsafe request input
+app.use(cookieParser());
+
 app.use(sanitizeInput);
 
-// API routes
-app.use("/api", urlRoutes);
-
+app.use("/api/urls", urlRoutes);
 app.use("/api/auth", authRoutes);
-// Redirect short URLs
+
 app.get("/:shortCode", redirectToOriginalUrl);
 
-// Test route
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
@@ -52,7 +56,6 @@ app.get("/", (req, res) => {
   });
 });
 
-// Centralized Error Handling Middleware
 app.use(errorHandler);
 
 export default app;
